@@ -1,0 +1,76 @@
+# dockreaper configuration file
+# Docker 유휴/미사용 리소스 감시 및 정리 에이전트 설정
+
+docker_host: unix:///var/run/docker.sock
+db_dsn: ./dockreaper.db
+
+# 안전을 위해 기본 예시는 dry_run: true로 설정되어 있습니다.
+# 실제 정리를 수행하려면 false로 변경하거나 --dry-run=false를 사용하세요.
+dry_run: true
+
+# watch 모드 감시 주기 및 Docker Events 구독 여부
+interval: 10m
+watch_events: true
+run_on_start: true
+log_format: text # text | json
+concurrency: 4
+
+# 1. 중지된 컨테이너 정리 정책
+containers:
+  enabled: true
+  unused_after: 72h # 3d
+
+# 2. 실행 중이지만 장시간 활동이 없는 유휴 컨테이너 정책
+idle_containers:
+  enabled: true
+  idle_after: 24h               # 연속 유휴 판정 기준 시간
+  max_cpu_percent: 1.0          # CPU 사용률 임계치 (%)
+  max_network_bytes_delta: 10KB # 폴링 주기당 네트워크 송수신 증가량 한계
+  max_block_io_bytes_delta: 10KB # 폴링 주기당 디스크 I/O 증가량 한계
+  action: stop                  # stop | stop_and_remove
+  stop_timeout: 30s
+
+# 3. 미사용 이미지 정리 정책
+images:
+  enabled: true
+  unused_after: 7d
+  dangling_only: false
+  fallback_to_created: true
+
+# 4. 미사용 네트워크 정리 정책 (bridge/host/none 등은 항상 보호됨)
+networks:
+  enabled: true
+  unused_after: 3d
+  fallback_to_created: true
+
+# 5. 빌드 캐시 정리 정책
+build_cache:
+  enabled: true
+  unused_after: 7d
+  all: true
+  keep_storage: 0
+
+# 6. 보호(제외) 규칙
+exclude:
+  protect_self: true # dockreaper 자신의 컨테이너는 항상 보호
+  keywords:
+    - postgres
+    - mysql
+    - redis
+    - prod
+  labels:
+    dockreaper.keep: "true"
+    # com.docker.compose.project: "my-stack"
+  name_patterns: []  # 예: ["db-*", "re:^critical-.*"]
+  image_patterns: [] # 예: ["ghcr.io/myorg/*"]
+
+# 7. 정리 결과 Webhook 알림 설정
+notifications:
+  webhook:
+    enabled: false
+    url: ""
+    format: generic # generic | slack | discord
+    notify_on_empty: false
+    notify_on_dry_run: false
+    timeout: 10s
+    headers: {}

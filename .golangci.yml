@@ -1,0 +1,30 @@
+# golangci-lint v2 configuration.
+# Run with: golangci-lint run   (or `make lint`)
+#
+# Keeps the strong v2 default linters (errcheck, govet, ineffassign, staticcheck,
+# unused) and adds misspell + unconvert. `revive` is intentionally not enabled:
+# its exported-comment rule is noisy for small terse helpers. Enable it if you
+# want stricter documentation enforcement.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - misspell
+    - unconvert
+  settings:
+    errcheck:
+      # Progress reporters write to a terminal/io.Writer via fmt.Fprint*; a failed
+      # write (e.g. broken pipe) is not actionable and the Reporter methods return
+      # no error, so these are intentionally not checked.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

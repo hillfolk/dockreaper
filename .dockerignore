@@ -1,0 +1,14 @@
+.git
+.github
+.gitignore
+.idea
+.omc
+.vscode
+bin
+dist
+completions
+coverage.out
+*.iml
+.DS_Store
+Dockerfile
+.dockerignore

@@ -1,0 +1,94 @@
+# GoReleaser configuration. Validate with `goreleaser check`.
+# Build a local snapshot with `make release-snapshot`.
+version: 2
+
+project_name: dockreaper
+
+before:
+  hooks:
+    - go mod tidy
+    - sh ./scripts/completions.sh
+
+builds:
+  - id: dockreaper
+    main: .
+    binary: dockreaper
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/hillfolk/dockreaper/cmd.version={{.Version}}
+      - -X github.com/hillfolk/dockreaper/cmd.commit={{.Commit}}
+      - -X github.com/hillfolk/dockreaper/cmd.date={{.Date}}
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    files:
+      - README.md
+      - README.en.md
+      - LICENSE*
+      - completions/*
+
+nfpms:
+  - id: packages
+    package_name: dockreaper
+    maintainer: hillfolk <hillfolk@users.noreply.github.com>
+    description: Docker idle resource monitoring and cleanup agent.
+    license: MIT
+    formats:
+      - deb
+      - rpm
+      - apk
+    contents:
+      - src: ./completions/dockreaper.bash
+        dst: /usr/share/bash-completion/completions/dockreaper
+        file_info:
+          mode: 0644
+      - src: ./completions/dockreaper.fish
+        dst: /usr/share/fish/vendor_completions.d/dockreaper.fish
+        file_info:
+          mode: 0644
+      - src: ./completions/dockreaper.zsh
+        dst: /usr/share/zsh/site-functions/_dockreaper
+        file_info:
+          mode: 0644
+
+# Homebrew tap (cask). Disabled (skip_upload) by default because it requires an
+# existing hillfolk/homebrew-tap repository. Remove skip_upload to enable.
+homebrew_casks:
+  - name: dockreaper
+    repository:
+      owner: hillfolk
+      name: homebrew-tap
+    homepage: https://github.com/hillfolk/dockreaper
+    description: Docker idle resource monitoring and cleanup agent.
+    skip_upload: true
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  draft: true
